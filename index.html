@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lootlabbet – sannolikheten bakom packs och skins</title>
+  <meta name="description" content="Sannolikhet, procent och väntevärde för åk 7–9: öppna tusentals påhittade lootlådor, räkna ut chansen för minst en träff, räkna tillbaka spelvalutan till kronor och se vem som vinner i längden.">
+  <meta name="skolappar:version" content="1.0.0">
+  <meta name="skolappar:updated" content="2026-12-04">
+  <meta name="theme-color" content="#4a2c9b">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <!-- Skolappar's snippet: anonymous counts of how the app is used, for its maker. Remove the line to opt out. -->
+  <script src="https://www.skolappar.org/kotten.js" defer></script></head>
+<body>
+  <main id="app" class="app">
+    <!-- Top left is Kotten's (Skolappar's home button): the bar starts to the right of it (style.css, .bar) -->
+    <header class="bar">
+      <button class="back" id="back" type="button" hidden aria-label="Tillbaka till stationerna">‹ Stationer</button>
+      <span class="score" id="score" aria-live="polite">⭐ 0</span>
+      <button class="icon" id="sound" type="button" aria-label="Ljud på" aria-pressed="true">🔊</button>
+    </header>
+
+    <section class="screen" id="home">
+      <h1>Lootlabbet</h1>
+      <p class="lead">Vad betyder egentligen ”1 % chans”? Räkna på lådorna i det påhittade spelet <b>Rymdrally</b> – och bestäm själv vad du tycker.</p>
+      <div class="stations">
+        <button class="station" data-go="open" type="button"><span class="emoji" aria-hidden="true">📦</span><b>Öppna lådor</b><small>10, 100 eller 10 000 – stämmer chanserna?</small><i id="star-open"></i></button>
+        <button class="station" data-go="once" type="button"><span class="emoji" aria-hidden="true">🎯</span><b>Minst en gång</b><small>1 % per låda – hur många behövs?</small><i id="star-once"></i></button>
+        <button class="station" data-go="streak" type="button"><span class="emoji" aria-hidden="true">🔁</span><b>”Nu måste den komma”</b><small>minns lådan? och vad gör en garanti?</small><i id="star-streak"></i></button>
+        <button class="station" data-go="coins" type="button"><span class="emoji" aria-hidden="true">💎</span><b>Glimmer → kronor</b><small>vad kostar lådan i riktiga pengar?</small><i id="star-coins"></i></button>
+        <button class="station" data-go="house" type="button"><span class="emoji" aria-hidden="true">🏦</span><b>Husets fördel</b><small>bygg en egen låda – vem vinner i längden?</small><i id="star-house"></i></button>
+        <button class="station" data-go="quiz" type="button"><span class="emoji" aria-hidden="true">📝</span><b>Slutquiz</b><small>åtta blandade frågor med förklaring</small><i id="star-quiz"></i></button>
+      </div>
+      <div class="row"><button class="secondary" data-go="info" type="button">Till läraren</button></div>
+      <p class="help">Spelar du – eller någon du känner – för mer pengar än det känns bra? Stödlinjen ger gratis och anonymt stöd: <a href="https://www.stodlinjen.se" target="_blank" rel="noopener">stodlinjen.se</a></p>
+      <p class="fine">Rymdrally, Glimmer och alla lådor här är påhittade. Gratis, utan konto och utan reklam. Ingenting om dig lämnar enheten.</p>
+    </section>
+
+    <!-- Station 1: open packs, experimental vs theoretical probability -->
+    <section class="screen" id="open" hidden>
+      <h2>Öppna lådor</h2>
+      <div class="explore" id="open-explore">
+        <p class="lead">Spelet anger chanserna för vad en <b>Stjärnlåda</b> (280 ◆) innehåller. Öppna lådor och se om andelarna stämmer.</p>
+        <div class="panel predict" id="open-predict"></div>
+        <fieldset class="ctrl" id="open-ctrl" disabled>
+          <legend class="sr">Öppna lådor</legend>
+          <div class="row openbtns">
+            <button class="primary" type="button" data-n="1">Öppna 1</button>
+            <button class="primary" type="button" data-n="10">Öppna 10</button>
+            <button class="primary" type="button" data-n="100">Öppna 100</button>
+            <button class="primary" type="button" data-n="10000">Öppna 10 000</button>
+            <button class="secondary" type="button" id="open-reset">Nollställ</button>
+          </div>
+          <div class="reveal" id="open-reveal" aria-live="polite"></div>
+          <div class="panel">
+            <p class="total" id="open-total"></p>
+            <div id="open-bars" class="hbars"></div>
+          </div>
+          <div class="panel">
+            <p class="small">Andel hittills av: <span class="tabs" id="open-tabs"></span></p>
+            <div id="open-line" class="chart"></div>
+            <p class="small">Vågrätt: antal öppnade lådor – varje steg är tio gånger fler.</p>
+          </div>
+          <p class="insight" id="open-insight" aria-live="polite"></p>
+        </fieldset>
+        <button class="primary go" type="button" id="open-go">Till utmaningen – 6 uppgifter</button>
+      </div>
+      <div class="roundbox" id="open-round" hidden></div>
+    </section>
+
+    <!-- Station 2: at least once, 1-(1-p)^n -->
+    <section class="screen" id="once" hidden>
+      <h2>Minst en gång</h2>
+      <div class="explore" id="once-explore">
+        <p class="lead">Kometlacket är legendariskt: 1 % chans per låda. En låda kostar 280 ◆ ≈ 28 kr.</p>
+        <div class="panel predict" id="once-predict"></div>
+        <fieldset class="ctrl" id="once-ctrl" disabled>
+          <legend class="sr">Välj chans och antal lådor</legend>
+          <div class="panel">
+            <p class="small">Chans per låda: <span class="tabs" id="once-p"></span></p>
+            <label class="slider" for="once-n">Antal lådor: <b id="once-nv">100</b></label>
+            <input type="range" id="once-n" min="1" max="500" step="1" value="100" aria-describedby="once-out">
+            <div class="readouts" id="once-out" aria-live="polite"></div>
+            <div id="once-chart" class="chart"></div>
+            <p class="formula">P(minst en) = 1 − (1 − p)<sup>n</sup> <span>= 1 minus chansen att <b>alla</b> lådor missar</span></p>
+            <p class="small" id="once-keys"></p>
+          </div>
+        </fieldset>
+        <button class="primary go" type="button" id="once-go">Till utmaningen – 6 uppgifter</button>
+      </div>
+      <div class="roundbox" id="once-round" hidden></div>
+    </section>
+
+    <!-- Station 3: the gambler's fallacy and pity timers -->
+    <section class="screen" id="streak" hidden>
+      <h2>”Nu måste den komma”</h2>
+      <div class="explore" id="streak-explore">
+        <div class="panel predict" id="streak-predict"></div>
+        <fieldset class="ctrl" id="streak-ctrl" disabled>
+          <legend class="sr">Simulera långa svitar</legend>
+          <div class="panel">
+            <h3>Minns lådan något?</h3>
+            <p class="small">Simulera 200 000 lådor (1 % legendarisk). Hur ofta blev nästa låda legendarisk direkt efter en lång svit utan?</p>
+            <button class="primary" type="button" id="streak-sim">Simulera 200 000 lådor</button>
+            <div id="streak-table" class="hbars" aria-live="polite"></div>
+          </div>
+          <div class="panel">
+            <h3>Garanti (”pity”)</h3>
+            <p class="small">En del spel lovar: har du inte fått den på N lådor blir låda N legendarisk. Före det gäller 1 % som vanligt.</p>
+            <label class="slider" for="streak-n">Garanti vid låda: <b id="streak-nv">90</b></label>
+            <input type="range" id="streak-n" min="10" max="200" step="1" value="90" aria-describedby="streak-out">
+            <div class="readouts" id="streak-out" aria-live="polite"></div>
+            <div id="streak-chart" class="chart"></div>
+          </div>
+        </fieldset>
+        <button class="primary go" type="button" id="streak-go">Till utmaningen – 6 uppgifter</button>
+      </div>
+      <div class="roundbox" id="streak-round" hidden></div>
+    </section>
+
+    <!-- Station 4: in-game currency back to kronor -->
+    <section class="screen" id="coins" hidden>
+      <h2>Glimmer → kronor</h2>
+      <div class="explore" id="coins-explore">
+        <p class="lead">I Rymdrally köper du Glimmer (◆) för kronor. En Stjärnlåda kostar <b>280 ◆</b>.</p>
+        <div class="panel predict" id="coins-predict"></div>
+        <fieldset class="ctrl" id="coins-ctrl" disabled>
+          <legend class="sr">Butiken</legend>
+          <p class="small">Lägg paket i korgen:</p>
+          <div class="shop" id="coins-shop"></div>
+          <div class="panel">
+            <div class="readouts" id="coins-out" aria-live="polite"></div>
+            <div class="stack" id="coins-stack" aria-hidden="true"></div>
+            <button class="secondary" type="button" id="coins-reset">Töm korgen</button>
+          </div>
+        </fieldset>
+        <button class="primary go" type="button" id="coins-go">Till utmaningen – 6 uppgifter</button>
+      </div>
+      <div class="roundbox" id="coins-round" hidden></div>
+    </section>
+
+    <!-- Station 5: expected value and the house edge -->
+    <section class="screen" id="house" hidden>
+      <h2>Husets fördel</h2>
+      <div class="explore" id="house-explore">
+        <p class="lead">Bygg en egen låda. Sakerna går sällan att sälja på riktigt – här låtsas vi att de har ett värde i kronor.</p>
+        <div class="panel predict" id="house-predict"></div>
+        <fieldset class="ctrl" id="house-ctrl" disabled>
+          <legend class="sr">Din låda</legend>
+          <div class="panel sliders">
+            <label class="slider" for="house-price">Pris per låda: <b id="house-price-v"></b></label>
+            <input type="range" id="house-price" min="5" max="60" step="1" value="28">
+            <div id="house-tiers"></div>
+          </div>
+          <div class="readouts" id="house-out" aria-live="polite"></div>
+          <div class="panel">
+            <button class="primary" type="button" id="house-sim">Låt 1 000 spelare öppna 20 lådor var</button>
+            <div id="house-chart" class="chart"></div>
+            <p class="insight" id="house-insight" aria-live="polite"></p>
+          </div>
+        </fieldset>
+        <button class="primary go" type="button" id="house-go">Till utmaningen – 6 uppgifter</button>
+      </div>
+      <div class="roundbox" id="house-round" hidden></div>
+    </section>
+
+    <!-- The final quiz -->
+    <section class="screen" id="quiz" hidden>
+      <h2>Slutquiz</h2>
+      <div class="roundbox" id="quiz-round"></div>
+    </section>
+
+    <!-- For teachers -->
+    <section class="screen" id="info" hidden>
+      <h2>Till läraren</h2>
+      <div class="panel">
+        <h3>Det här tränar appen (Lgr22, åk 7–9)</h3>
+        <ul class="lgr">
+          <li><b>MA.7-9.4.1</b> Sannolikhet och metoder för att beräkna sannolikhet i olika situationer. Bedömningar av risker och chanser utifrån datorsimuleringar och statistiskt material.</li>
+          <li><b>MA.7-9.4.3</b> Tabeller, diagram och grafer samt hur de tolkas och används för att beskriva resultat av egna och andras undersökningar, såväl med som utan digitala verktyg.</li>
+          <li><b>MA.7-9.5.3</b> Procent och förändringsfaktor för att uttrycka förändring samt beräkningar med procent i vardagliga situationer och inom olika ämnesområden.</li>
+          <li><b>MA.7-9.6.3</b> Enkla matematiska modeller och hur de kan användas i olika situationer.</li>
+          <li><b>SH.7-9.2.1</b> Hur hushållens, företagens, bankernas och det offentligas ekonomi hänger samman. Orsaker till förändringar i samhällsekonomin och vilka effekter de kan få.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Så kan du använda den i en lektion</h3>
+        <ol>
+          <li>Projicera ”Öppna lådor”: låt klassen gissa hur många sällsynta 100 lådor ger, öppna sedan 10, 100 och 10 000 och jämför andelarna med de angivna chanserna.</li>
+          <li>Eleverna går stationerna två och två (3–5 minuter var) och räknar i utmaningarna; fel svar ger en förklaring och en liknande uppgift senare i omgången.</li>
+          <li>Avsluta med ”Husets fördel” och ett samtal: varför säljer företag lådor, och vad tycker ni att ett spel borde visa om chanser och priser?</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Om innehållet</h3>
+        <p>Spelet Rymdrally, valutan Glimmer, paketen och chanserna är påhittade exempel. Alla tal i appen räknas fram med samma formler som i uppgifterna. Appen värderar inte; den visar hur siffrorna hänger ihop och låter eleven ta ställning.</p>
+        <p>Diskussionsfråga: ”Är en lootlåda mer lik ett lotteri eller ett vanligt köp? Varför?”</p>
+        <p class="help">Stöd för den som spelar för mycket, eller är orolig för någon annan: <a href="https://www.stodlinjen.se" target="_blank" rel="noopener">stodlinjen.se</a></p>
+        <p class="fine">Inget konto, ingen reklam. Stjärnorna sparas bara i webbläsaren på den här enheten.</p>
+      </div>
+    </section>
+  </main>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
